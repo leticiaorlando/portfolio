@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Painel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:960px;padding:1.5rem;font:16px/1.5 system-ui;background:#eef1f4;color:#14273d}
+input:not([type=checkbox]):not([type=color]),textarea,select{width:100%;padding:.55rem;font:inherit;border:1px solid #9fb0c0;border-radius:6px;background:#fff}
+label{display:block;margin:.6rem 0}
+button{padding:.5rem .9rem;font:inherit;border:0;border-radius:6px;background:#14273d;color:#fff;cursor:pointer}
+button.d{background:#a3262a}
+.c,details{background:#fff;padding:1rem;margin:.8rem 0;border-radius:8px}
+summary{cursor:pointer;font-weight:600}
+.r{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.m{width:130px}.m img,.m video{width:130px;height:90px;object-fit:cover}
+.p{height:70px;display:block}
+#toast{position:fixed;bottom:1rem;right:1rem;padding:.7rem 1rem;border-radius:6px;background:#14273d;color:#fff}
+#toast:empty{display:none}
+</style>
+</head>
+<body>
+<form id="login" class="c" hidden><h1>Entrar</h1>
+  <label>E-mail<input type="email" name="email" required></label>
+  <label>Senha<input type="password" name="password" required></label><button>Entrar</button></form>
+<div id="app" hidden>
+  <button data-act="demo">Carregar demonstração</button>
+  <div class="r"><button data-tab="site">Site</button><button data-tab="pages">Páginas</button><button data-tab="works">Trabalhos</button><button data-tab="msgs">Mensagens</button><a href="./" target="_blank">Ver site</a><button data-act="out">Sair</button></div>
+  <div id="v"></div>
+</div>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s), v=$('#v');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let tab='site',S={},P=[],W=[],pg,open=new Set(),tm;
+const toast=t=>{$('#toast').textContent=t;clearTimeout(tm);tm=setTimeout(()=>$('#toast').textContent='',3500)};
+const ok=r=>{if(r.error)throw r.error;return r.data};
+const run=async f=>{try{await f()}catch(e){console.error(e);toast('Erro: '+e.message)}};
+async function up(f){
+  toast('Enviando '+f.name); const p=crypto.randomUUID()+'.'+f.name.split('.').pop().toLowerCase(), b=SB.storage.from('media');
+  ok(await b.upload(p,f)); return b.getPublicUrl(p).data.publicUrl;
+}
+const rm=async us=>{const p=us.filter(u=>u?.includes('/public/media/')).map(u=>u.split('/public/media/')[1]); if(p.length)ok(await SB.storage.from('media').remove(p))};
+async function move(t,a,id,d){
+  const i=a.findIndex(x=>x.id===id), j=i+d; if(j<0||j>=a.length)return;
+  [a[i],a[j]]=[a[j],a[i]]; for(let k=0;k<a.length;k++)ok(await SB.from(t).update({pos:k}).eq('id',a[k].id));
+}
+const inp=(t,x,f,l,k='text')=>`<label>${l}${k==='area'?`<textarea rows="3" data-t="${t}" data-id="${x.id}" data-f="${f}">${esc(x[f])}</textarea>`
+  :`<input type="${k}" data-t="${t}" data-id="${x.id}" data-f="${f}" ${k==='checkbox'?(x[f]?'checked':''):`value="${esc(x[f])}"`}>`}</label>`;
+const btn=(a,id,l,c='')=>`<button type="button" class="${c}" data-act="${a}" data-id="${id}">${l}</button>`;
+
+async function render(){
+  if(tab==='site'){
+    S=ok(await SB.from('settings').select('data').single()).data;
+    const t=(k,l,a)=>`<label>${l}${a?`<textarea rows="3" name="${k}">${esc(S[k])}</textarea>`:`<input name="${k}" value="${esc(S[k])}">`}</label>`;
+    const f=(k,l,a)=>`<label>${l}${S[k]?(/\.(mp4|webm|mov)$/i.test(S[k])?' (vídeo atual)':`<img class="p" src="${esc(S[k])}" alt="">`):''}<input type="file" name="${k}" accept="${a}"></label>${S[k]?`<label><input type="checkbox" name="rm_${k}"> Remover</label>`:''}`;
+    v.innerHTML=`<form id="site" class="c">${t('name','Nome do site (aba do navegador)')}${t('headline','Frase do banner')}
+      <label>Cor base <input type="color" name="bg" value="${esc(S.bg)}"></label>
+      ${f('banner','Banner (imagem ou vídeo)','image/*,video/mp4,video/webm')}${f('logo','Logo do topo','image/*')}${f('favicon','Ícone da aba','image/*,.ico')}
+      ${t('links','Links do topo, um por linha: Nome | https://...',1)}${t('contact_title','Título do contato')}${t('contact_text','Texto do contato',1)}<button>Salvar</button></form>`;
+  }
+  if(tab==='pages'){
+    P=ok(await SB.from('pages').select('*').order('pos'));
+    v.innerHTML=P.map(p=>`<div class="c">${inp('pages',p,'title','Nome no menu')}${p.slug==='home'?'':inp('pages',p,'slug','Endereço')}${inp('pages',p,'intro','Texto','area')}
+      ${p.slug==='home'?'':inp('pages',p,'visible','Visível','checkbox')}<div class="r">${btn('pup',p.id,'Subir')}${btn('pdn',p.id,'Descer')}${p.slug==='home'?'':btn('pdel',p.id,'Excluir','d')}</div></div>`).join('')+btn('padd','','Nova página');
+  }
+  if(tab==='works'){
+    P=ok(await SB.from('pages').select('*').neq('slug','home').order('pos')); if(!P.some(p=>p.id===pg))pg=P[0]?.id;
+    if(!pg){v.innerHTML='<p>Crie uma página primeiro.</p>';return}
+    W=ok(await SB.from('works').select('*,media(*)').eq('page_id',pg).order('pos')); W.forEach(w=>w.media.sort((a,b)=>a.pos-b.pos));
+    v.innerHTML=`<label>Página<select id="pg">${P.map(p=>`<option value="${p.id}" ${p.id===pg?'selected':''}>${esc(p.title)}</option>`).join('')}</select></label>`+
+      W.map(w=>`<details data-w="${w.id}" ${open.has(w.id)?'open':''}><summary>${esc(w.title)}${w.visible?'':' (oculto)'}</summary>
+        ${inp('works',w,'title','Título')}${inp('works',w,'category','Categoria')}${inp('works',w,'description','Descrição','area')}${inp('works',w,'color','Cor de fundo ','color')}
+        ${inp('works',w,'featured','Destaque na Home','checkbox')}${inp('works',w,'visible','Visível','checkbox')}
+        <label>Capa${w.cover?`<img class="p" src="${esc(w.cover)}" alt="">`:''}<input type="file" accept="image/*" data-cover="${w.id}"></label>
+        <label>Adicionar imagens e vídeos<input type="file" multiple accept="image/*,video/mp4,video/webm" data-media="${w.id}"></label>
+        <div class="r">${w.media.map(m=>`<div class="m">${m.kind==='image'?`<img src="${esc(m.url)}" alt="">`:m.kind==='video'?`<video src="${esc(m.url)}"></video>`:'Vídeo externo'}
+          ${btn('mup',m.id,'&larr;')}${btn('mdn',m.id,'&rarr;')}${btn('mdel',m.id,'X','d')}</div>`).join('')}</div><br>
+        <div class="r">${btn('emb',w.id,'Vídeo do YouTube/Vimeo')}${btn('wup',w.id,'Subir')}${btn('wdn',w.id,'Descer')}${btn('wdel',w.id,'Excluir','d')}</div></details>`).join('')+btn('wadd','','Novo trabalho');
+  }
+  if(tab==='msgs'){
+    const M=ok(await SB.from('messages').select('*').order('created_at',{ascending:false}));
+    v.innerHTML=M.map(m=>`<div class="c"><b>${esc(m.first_name)} ${esc(m.last_name)}</b> <a href="mailto:${esc(m.email)}">${esc(m.email)}</a> ${new Date(m.created_at).toLocaleString('pt-BR')}
+      <p style="white-space:pre-line">${esc(m.body)}</p>${inp('messages',m,'read','Lida','checkbox')}${btn('msgdel',m.id,'Excluir','d')}</div>`).join('')||'<p>Nenhuma mensagem.</p>';
+  }
+}
+const A={
+  out:async()=>{await SB.auth.signOut();location.reload()},
+  padd:async()=>{const t=prompt('Nome da página'); if(t)ok(await SB.from('pages').insert({title:t,slug:slug(t)||crypto.randomUUID().slice(0,8),pos:P.length}))},
+  pup:id=>move('pages',P,id,-1), pdn:id=>move('pages',P,id,1),
+  pdel:async id=>{if(!confirm('Excluir a página e todos os trabalhos dela?'))return;
+    const w=ok(await SB.from('works').select('cover,media(url)').eq('page_id',id)); ok(await SB.from('pages').delete().eq('id',id)); await rm(w.flatMap(x=>[x.cover,...x.media.map(m=>m.url)]))},
+  wadd:async()=>{const w=ok(await SB.from('works').insert({page_id:pg,title:'Novo trabalho',pos:W.length}).select().single());open.add(w.id)},
+  wup:id=>move('works',W,id,-1), wdn:id=>move('works',W,id,1),
+  wdel:async id=>{if(!confirm('Excluir este trabalho?'))return; const w=W.find(x=>x.id===id); ok(await SB.from('works').delete().eq('id',id)); await rm([w.cover,...w.media.map(m=>m.url)])},
+  emb:async id=>{const u=prompt('Link do YouTube ou Vimeo'); if(u)ok(await SB.from('media').insert({work_id:id,url:u.trim(),kind:'embed',pos:W.find(w=>w.id===id).media.length}))},
+  mup:id=>move('media',W.find(w=>w.media.some(m=>m.id===id)).media,id,-1),
+  mdn:id=>move('media',W.find(w=>w.media.some(m=>m.id===id)).media,id,1),
+  mdel:async id=>{if(!confirm('Excluir este item?'))return; const m=W.flatMap(w=>w.media).find(x=>x.id===id); ok(await SB.from('media').delete().eq('id',id)); await rm([m.url])},
+  msgdel:async id=>{if(confirm('Excluir a mensagem?'))ok(await SB.from('messages').delete().eq('id',id))}
+};
+$('#app').onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;run(render)}
+  else if(b.dataset.act)run(async()=>{await A[b.dataset.act](b.dataset.id);await render()});
+};
+v.addEventListener('toggle',e=>{const id=e.target.dataset?.w; if(id)e.target.open?open.add(id):open.delete(id)},true);
+v.onchange=e=>run(async()=>{
+  const x=e.target, d=x.dataset;
+  if(x.id==='pg'){pg=x.value;return render()}
+  if(d.f){
+    let val=x.type==='checkbox'?x.checked:x.value;
+    if(d.f==='slug'){val=slug(val);if(!val||['t','home'].includes(val))throw Error('Endereço inválido');x.value=val}
+    ok(await SB.from(d.t).update({[d.f]:val}).eq('id',d.id)); toast('Salvo');
+  }
+  if(d.cover){const old=W.find(w=>w.id===d.cover).cover; ok(await SB.from('works').update({cover:await up(x.files[0])}).eq('id',d.cover)); await rm([old]); await render(); toast('Capa salva')}
+  if(d.media){
+    let n=W.find(w=>w.id===d.media).media.length;
+    for(const f of [...x.files])ok(await SB.from('media').insert({work_id:d.media,url:await up(f),kind:f.type.startsWith('video')?'video':'image',pos:n++}));
+    await render(); toast('Mídias salvas');
+  }
+});
+v.onsubmit=e=>{e.preventDefault();run(async()=>{
+  const n={...S}, old=[];
+  for(const [k,x] of new FormData(e.target)){
+    if(k.startsWith('rm_')){const f=k.slice(3); if(n[f]===S[f]){old.push(S[f]);delete n[f]}}
+    else if(x instanceof File){if(x.size){old.push(S[k]);n[k]=await up(x)}}
+    else n[k]=x;
+  }
+  ok(await SB.from('settings').update({data:n}).eq('id',1)); await rm(old); await render(); toast('Salvo');
+})};
+$('#login').onsubmit=e=>{e.preventDefault();run(async()=>{ok(await SB.auth.signInWithPassword(Object.fromEntries(new FormData(e.target))));await start()})};
+async function start(){
+  const {data:{session}}=await SB.auth.getSession(), adm=session&&ok(await SB.rpc('is_admin'));
+  if(session&&!adm){await SB.auth.signOut();toast('Usuário sem permissão')}
+  $('#login').hidden=!!adm; $('#app').hidden=!adm; if(adm)await render();
+}
+run(start);
+</script>
+<script src="demo.js"></script>
+</body>
+</html>

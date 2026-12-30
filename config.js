@@ -1,0 +1,1 @@
+window.SB = supabase.createClient('https://vsqxdzpjdtinnhyxzhxq.supabase.co/', 'sb_publishable_FcK9RdgdxcjQPa4PCTzoag_9vj0jb_Y');
