@@ -23,24 +23,21 @@ nav a,.links a{white-space:nowrap;padding:.4rem 0;background:linear-gradient(cur
 nav a:hover,nav a[aria-current],.links a:hover{background-size:100% 2px}
 .links{display:flex;gap:1.2rem}
 .hero{position:relative;height:calc(100svh - 76px);display:flex;align-items:flex-end;padding:var(--pad);overflow:hidden}
-.hero .bn{position:absolute;inset:0;height:100%;object-fit:cover;clip-path:inset(0 calc(var(--h,0)*12%) round calc(var(--h,0)*40px))}
+.hero .bn{position:absolute;inset:0;height:100%;object-fit:cover;clip-path:inset(calc(var(--h,0)*10%) calc(var(--h,0)*24%) round calc(var(--h,0)*60px));transform:scale(calc(1 + var(--h,0)*.25))}
 .hero.has{color:#fff}
-.hero.has::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,#000a)}
+.hero.has::after{content:"";opacity:calc(1 - var(--h,0)*3);position:absolute;inset:40% 0 0;background:linear-gradient(transparent,#000a)}
 .hero h1{position:relative;z-index:1;max-width:12ch}
 .head{padding:14vh var(--pad) 8vh}
 .head p{max-width:60ch;margin-top:1.5rem;white-space:pre-line}
 .work{display:block;width:min(68rem,78vw);margin:0 var(--pad) 22vh}
 .work:nth-child(even){margin-left:auto}
-.work figure,.shot{overflow:hidden;border-radius:6px}
-.work figure{aspect-ratio:3/2}
-.work img{height:116%;object-fit:cover}
-.work figure,.shot>*{clip-path:inset(100% 0 0 0);transition:clip-path 1.2s var(--ease)}
-.in figure,.shot.in>*{clip-path:inset(0)}
+.work figure{position:relative;aspect-ratio:3/2;overflow:hidden;border-radius:6px}
+.work img{height:116%;object-fit:cover;transform:translateY(calc(var(--s)*-13.7%))}
 .work h2{margin-top:1.4rem;transition:transform .6s var(--ease)}
 .work:hover h2{transform:translateX(1.5rem)}
 .media{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.8rem,2vw,2rem);padding:0 var(--pad) 14vh}
-.shot:nth-child(3n+1){grid-column:1/-1}
-.shot button{padding:0;border:0;background:none;cursor:zoom-in;width:100%}
+.shot>*{border-radius:6px}
+.shot button{display:block;padding:0;border:0;background:none;cursor:zoom-in;width:100%}
 .shot iframe{aspect-ratio:16/9}
 .next{display:block;padding:10vh var(--pad);border-top:1px solid}
 #contato{display:grid;grid-template-columns:1fr 1fr;gap:var(--pad);padding:14vh var(--pad)}
@@ -61,21 +58,83 @@ dialog::backdrop{background:#000d}
   .work{width:auto}
   #contato,.media,form{grid-template-columns:1fr}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.work figure,.shot>*{clip-path:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 header{display:grid;grid-template-columns:1fr auto 1fr;gap:1.4rem;padding-top:1.5rem;top:-8.6rem}
 .brand{grid-area:1/2}.brand img{height:96px}
 .links{grid-area:1/1;margin:0;flex-wrap:wrap;gap:.2rem 1.2rem}
 nav{grid-area:2/1/3/4;max-width:100%;min-width:0;gap:clamp(1.4rem,4vw,3.6rem)}
 .hero{height:calc(100svh - 215px);min-height:420px}
 .head{text-align:center}.head p{margin-inline:auto}
-.shot:nth-child(3n+1){grid-column:auto}
 @media(max-width:760px){header{top:-6.2rem}.brand img{height:58px}.links{font-size:.9rem}}
+
+/* Transições de scroll. O JS só calcula: --p entrada (0 a 1), --x saída (0 a 1), --s travessia da tela (0 a 1) */
+.fx{--p:1;--x:0;--s:.5;--d:1}
+.work:nth-child(even) .fx,.shot.fx:nth-child(even){--d:-1}
+/* tiras verticais que se encaixam */
+.tiras i,.corte i{position:absolute;inset:0;overflow:hidden}
+.tiras i{left:calc(var(--i)*100%/6);right:auto;width:calc(100%/6 + 1px);--q:clamp(0,var(--p)*1.7 - var(--i)*.14,1);transform:translateY(calc((1 - var(--q))*101%))}
+.tiras i:nth-child(even){transform:translateY(calc((1 - var(--q))*-101%))}
+.tiras img{width:600%;max-width:none;margin-left:calc(var(--i)*-100%)}
+/* duas metades que chegam de lados opostos */
+.work .corte figure{overflow:visible}
+.corte i{border-radius:6px;clip-path:inset(0 0 49.9% 0);transform:translateX(calc((1 - var(--p))*-75vw))}
+.corte i+i{clip-path:inset(50% 0 0 0);transform:translateX(calc((1 - var(--p))*75vw))}
+/* círculo que abre */
+.iris>*{clip-path:circle(calc(var(--p)*72%) at 50% 50%)}
+/* tomba em 3D */
+.giro{perspective:1100px}
+.giro>*{transform-origin:50% 100%;transform:rotateX(calc((1 - var(--p))*-62deg)) scale(calc(.72 + var(--p)*.28 - var(--x)*.12));opacity:calc(.2 + var(--p))}
+/* corte diagonal */
+.diagonal>*{clip-path:polygon(0 0,calc(var(--p)*200%) 0,calc(var(--p)*200% - 100%) 100%,0 100%)}
+/* pontos de retícula que crescem */
+.pontos>*{-webkit-mask:radial-gradient(circle,#000 calc(var(--p)*36px),#0000 calc(var(--p)*36px + 1px)) 50% 50%/48px 48px;mask:radial-gradient(circle,#000 calc(var(--p)*36px),#0000 calc(var(--p)*36px + 1px)) 50% 50%/48px 48px}
+/* persiana */
+.persiana>*{-webkit-mask:linear-gradient(#000 calc(var(--p)*101%),#0000 0) 0 0/100% 12.5%;mask:linear-gradient(#000 calc(var(--p)*101%),#0000 0) 0 0/100% 12.5%}
+/* carta que entra girando de lado */
+.carta>*{transform:translateX(calc((1 - var(--p))*55vw*var(--d))) rotate(calc((1 - var(--p))*16deg*var(--d))) scale(calc(1 - var(--x)*.1))}
+/* tela cheia: a imagem fica presa e cresce */
+.work.cheia{width:auto;margin:0 0 22vh}
+.calm .cheia{margin-inline:var(--pad)}
+html:not(.calm) .cheia .fx{height:210vh}
+html:not(.calm) .cheia figure{position:sticky;top:0;height:100vh;height:100svh;aspect-ratio:auto;border-radius:0}
+.cheia img{height:100%;transform:scale(calc(1.25 - var(--p)*.25))}
+html:not(.calm) .cheia img{clip-path:inset(calc((1 - var(--p))*24%) calc((1 - var(--p))*27%) round calc((1 - var(--p))*28px))}
+.cheia figcaption{position:absolute;inset:auto 0 0;padding:22vh var(--pad) 6vh;color:#fff;background:linear-gradient(#0000,#000b);opacity:calc(var(--p)*4 - 3)}
+.cheia figcaption h2{transform:translateY(calc((1 - var(--p))*120px))}
+.work.cheia:hover h2{transform:none}
+/* faixa de texto que corre com o scroll */
+.faixa{overflow:hidden;padding:6vh 0;font:800 clamp(3rem,9vw,8rem)/1.05 Anybody,sans-serif;font-stretch:75%;white-space:nowrap}
+.faixa div{width:max-content;transform:translateX(calc(var(--s)*-38%))}
+.faixa div+div{color:transparent;-webkit-text-stroke:2px var(--fg);transform:translateX(calc(var(--s)*38% - 38%))}
+.faixa span{padding-right:.5em}
+/* trilho horizontal */
+.trilho .fila{display:flex;align-items:center;gap:clamp(1rem,3vw,3rem);padding:0 var(--pad);overflow-x:auto}
+.trilho .card{flex:none;width:min(76vw,46rem,80vh)}
+.trilho .card img{aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+.trilho .card h2{margin-top:1rem;font-size:clamp(1.6rem,3vw,2.8rem)}
+html:not(.calm) .trilho .pino{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;overflow:hidden}
+html:not(.calm) .trilho .fila{width:max-content;overflow:visible;transform:translateX(calc(var(--p)*var(--w,0px)*-1))}
+html:not(.calm) .trilho .card:nth-child(even){translate:0 calc((.5 - var(--p))*12vh)}
+html:not(.calm) .trilho .card:nth-child(odd){translate:0 calc((var(--p) - .5)*8vh)}
+/* textos */
+.sobe b{display:inline-block;overflow:hidden;vertical-align:top;padding:.2em 0 .14em;margin:-.2em 0 -.14em;font-weight:inherit}
+.sobe b span{display:inline-block;transition:transform .9s var(--ease) calc(var(--i)*70ms)}
+html:not(.calm) .sobe:not(.in) b span{transform:translateY(115%) rotate(8deg)}
+.hero h1 b{display:inline-block;font-weight:inherit;transform:translateX(calc(var(--h,0)*var(--v)*45vw))}
+.le b{font-weight:inherit;opacity:clamp(.14,var(--p)*var(--n) - var(--i),1)}
+.head .le{font-size:clamp(1.3rem,2.6vw,2.2rem);line-height:1.35;max-width:34ch}
+.next h2{transform:translateX(calc((1 - var(--p))*45vw))}
+/* contato sobe em curva, com as cores invertidas */
+#contato.fx{--cb:var(--fg);--ct:var(--bg);margin-top:8vh;color:var(--ct);background:var(--cb);transition:background-color .9s,color .6s;clip-path:ellipse(calc(60% + var(--p)*110%) 100% at 50% 100%)}
+#contato .btn{color:var(--cb);background:var(--ct)}
+#view{overflow-x:clip}
+@media(max-width:760px){.work:nth-child(even):not(.cheia){margin-left:var(--pad)}}
 </style>
 </head>
 <body>
 <header><a class="brand" href="#/home"></a><nav aria-label="Principal"></nav><div class="links"></div></header>
 <main id="view"></main>
-<section id="contato">
+<section id="contato" class="fx" data-fx="sobe">
   <div><h2 id="ct"></h2><p id="cx"></p></div>
   <form id="form">
     <label>Nome<input name="first_name" required maxlength="80" autocomplete="given-name"></label>
@@ -98,10 +157,37 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const url=u=>/^https?:\/\//i.test(u||'')?esc(u):'';
 const isVid=u=>/\.(mp4|webm|mov)(\?|$)/i.test(u||'');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.documentElement.classList.toggle('calm',calm);
 const lenis=!calm&&window.Lenis?new Lenis({lerp:.09}):null;
 let S={bg:'#14273d'},P=[],W=[],cur;
 
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+const lim=v=>Math.min(1,Math.max(0,v));
+const words=(s,f)=>{const a=String(s??'').split(/\s+/).filter(Boolean);return a.map((w,i)=>f(esc(w),i,a.length)).join(' ')};
+const sobe=(s,t='h2')=>`<${t} class="sobe">${words(s,(w,i)=>`<b><span style="--i:${i}">${w}</span></b>`)}</${t}>`;
+const le=s=>s?`<p class="le fx" data-fx="le" style="--n:${String(s).split(/\s+/).filter(Boolean).length}">${String(s).split('\n').map((l,k,a)=>{const n=a.slice(0,k).join(' ').split(/\s+/).filter(Boolean).length;return words(l,(w,i)=>`<b style="--i:${n+i}">${w}</b>`)}).join('\n')}</p>`:'';
+
+/* Ordem das transições. Para mudar, troque os nomes de lugar. */
+const FX_CAPA=['cheia','tiras','iris','corte','giro','pontos','carta','diagonal'];
+const FX_MIDIA=['diagonal','giro','pontos','carta','iris','persiana'];
+
+function mede(e){
+  const r=e.getBoundingClientRect(), H=innerHeight, f=e.dataset.fx;
+  if(r.bottom<-H||r.top>H*2)return;
+  const y=e.style, set=(k,v)=>y.setProperty(k,v.toFixed(4));
+  let p;
+  if(f==='cheia')p=lim(-r.top/(r.height-H)/.75);
+  else if(f==='trilho')p=lim(-r.top/(r.height-H));
+  else if(f==='le')p=lim((H*.92-r.top)/(H*.42+r.height));
+  else if(f==='sobe')p=lim((H-r.top)/(H*.6));
+  else p=lim((H-r.top)/((H+Math.min(r.height,H))*.46));
+  if(f!=='cheia'&&f!=='trilho'&&f!=='le')p=1-(1-p)**2;
+  set('--p',p); set('--x',lim(1-r.bottom/(H*.5))); set('--s',lim((H-r.top)/(H+r.height)));
+}
+function trilho(){
+  $$('.trilho').forEach(t=>{const w=Math.max(0,t.querySelector('.fila').scrollWidth-innerWidth); t.style.setProperty('--w',w+'px'); t.style.height=calm?'':innerHeight+w+'px'});
+}
+addEventListener('resize',trilho);
 
 function paint(c){
   cur=c; const n=parseInt(c.slice(1),16), l=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255), r=document.documentElement.style;
@@ -113,20 +199,30 @@ function tick(t){
   $$('[data-color]').forEach(e=>{const r=e.getBoundingClientRect(); if(r.top<mid&&r.bottom>mid)c=e.dataset.color});
   if(c!==cur)paint(c);
   if(!calm){
-    $$('.work img').forEach(i=>{const r=i.parentNode.getBoundingClientRect(), p=Math.min(1,Math.max(0,(innerHeight-r.top)/(innerHeight+r.height))); i.style.transform=`translateY(${-p*13.7}%)`});
-    $('.hero')?.style.setProperty('--h',Math.min(1,scrollY/innerHeight));
+    $$('.fx').forEach(mede);
+    $('.hero')?.style.setProperty('--h',lim(scrollY/innerHeight));
   }
   requestAnimationFrame(tick);
 }
-const list=a=>a.map(w=>`<a class="work" href="#/t/${w.id}" data-color="${esc(w.color)}"><figure>${url(w.cover)?`<img src="${url(w.cover)}" alt="" loading="lazy">`:''}</figure><h2>${esc(w.title)}</h2><p>${esc(w.category)}</p></a>`).join('');
+const capa=(w,f)=>{
+  const u=url(w.cover); if(!u)return '';
+  const img=`<img src="${u}" alt="">`, n={tiras:6,corte:2}[f];
+  return n?Array.from({length:n},(_,i)=>`<i style="--i:${i}">${img}</i>`).join(''):img;
+};
+const list=(a,k=0)=>a.map((w,i)=>{
+  const f=FX_CAPA[(k+i)%FX_CAPA.length], t=sobe(w.title)+`<p>${esc(w.category)}</p>`, c=f==='cheia';
+  return `<a class="work ${c?'cheia':''}" href="#/t/${esc(w.id)}" data-color="${esc(w.color)}"><div class="fx ${f}" data-fx="${f}"><figure>${capa(w,f)}${c?`<figcaption><h2>${esc(w.title)}</h2><p>${esc(w.category)}</p></figcaption>`:''}</figure></div>${c?'':t}</a>`;
+}).join('');
+const faixa=a=>a.length?`<div class="faixa fx" data-fx="faixa" aria-hidden="true">${[a,[...a].reverse()].map(l=>`<div>${Array.from({length:Math.max(2,Math.ceil(12/l.length))},()=>l.map(t=>`<span>${esc(t)}</span>`).join('')).join('')}</div>`).join('')}</div>`:'';
+const fila=a=>a.length>1?`<section class="trilho fx" data-fx="trilho" aria-label="Mais trabalhos"><div class="pino"><div class="fila">${a.map(w=>`<a class="card" href="#/t/${esc(w.id)}">${url(w.cover)?`<img src="${url(w.cover)}" alt="">`:''}<h2>${esc(w.title)}</h2><p>${esc(w.category)}</p></a>`).join('')}</div></div></section>`:list(a,1);
 
 function embed(u){
   let m=u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); if(m)return 'https://www.youtube-nocookie.com/embed/'+m[1];
   m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/); return m?'https://player.vimeo.com/video/'+m[1]:'';
 }
-function shot(m,t){
+function shot(m,t,i){
   const u=url(m.url), e=m.kind==='embed'&&embed(m.url);
-  return `<div class="shot">${m.kind==='image'?`<button aria-label="Ampliar imagem"><img src="${u}" alt="${esc(t)}" loading="lazy"></button>`
+  return `<div class="shot fx ${m.kind==='image'?FX_MIDIA[i%FX_MIDIA.length]:'giro'}" data-fx="midia">${m.kind==='image'?`<button aria-label="Ampliar imagem"><img src="${u}" alt="${esc(t)}" loading="lazy"></button>`
     :m.kind==='video'?`<video src="${u}" controls playsinline preload="metadata"></video>`
     :e?`<iframe src="${e}" title="${esc(t)}" allowfullscreen loading="lazy"></iframe>`:''}</div>`;
 }
@@ -134,17 +230,17 @@ function html(a,b){
   if(a==='t'){
     const w=W.find(x=>x.id===b); if(!w)return '<div class="head"><h1>Trabalho não encontrado</h1></div>';
     const s=W.filter(x=>x.page_id===w.page_id), n=s[(s.indexOf(w)+1)%s.length];
-    return `<div data-color="${esc(w.color)}"><div class="head"><h1>${esc(w.title)}</h1><p>${esc(w.category)}</p><p>${esc(w.description)}</p></div>
-      <div class="media">${[...w.media].sort((x,y)=>x.pos-y.pos).map(m=>shot(m,w.title)).join('')}</div>
-      ${n!==w?`<a class="next" href="#/t/${n.id}">Próximo trabalho<h2>${esc(n.title)}</h2></a>`:''}</div>`;
+    return `<div><div class="head">${sobe(w.title,'h1')}<p>${esc(w.category)}</p>${le(w.description)}</div>
+      <div class="media" data-color="${esc(w.color)}">${[...w.media].sort((x,y)=>x.pos-y.pos).map((m,i)=>shot(m,w.title,i)).join('')}</div>
+      ${n!==w?`<a class="next fx" data-fx="next" href="#/t/${n.id}">Próximo trabalho<h2>${esc(n.title)}</h2></a>`:''}</div>`;
   }
   const p=P.find(x=>x.slug===a); if(!p)return '<div class="head"><h1>Página não encontrada</h1></div>';
   if(a==='home'){
     const b=url(S.banner);
-    return `<section class="hero ${b?'has':''}">${b?(isVid(b)?`<video class="bn" src="${b}" autoplay muted loop playsinline></video>`:`<img class="bn" src="${b}" alt="">`):''}<h1>${esc(S.headline)}</h1></section>
-      <div class="head"><p>${esc(p.intro)}</p></div><div>${list(W.filter(w=>w.featured))}</div>`;
+    return `<section class="hero ${b?'has':''}">${b?(isVid(b)?`<video class="bn" src="${b}" autoplay muted loop playsinline></video>`:`<img class="bn" src="${b}" alt="">`):''}<h1>${words(S.headline,(w,i)=>`<b style="--v:${(.2+i*.25).toFixed(2)}">${w}</b>`)}</h1></section>
+      ${faixa(W.map(w=>w.title))}${p.intro?`<div class="head">${le(p.intro)}</div>`:''}<div>${list(W.filter(w=>w.featured))}</div>${fila(W.filter(w=>!w.featured))}`;
   }
-  return `<div class="head"><h1>${esc(p.title)}</h1><p>${esc(p.intro)}</p></div><div>${list(W.filter(w=>w.page_id===p.id))}</div>`;
+  return `<div class="head">${sobe(p.title,'h1')}${le(p.intro)}</div><div>${list(W.filter(w=>w.page_id===p.id),[0,4,1,6,3][P.indexOf(p)%5])}</div>`;
 }
 function route(){
   const [,a='home',b]=location.hash.split('/');
@@ -153,7 +249,7 @@ function route(){
     const act=a==='t'?P.find(p=>p.id===W.find(w=>w.id===b)?.page_id)?.slug:a||'home';
     $$('nav a').forEach(n=>n.hash==='#/'+act?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
     lenis?lenis.scrollTo(0,{immediate:true,force:true}):scrollTo(0,0);
-    $$('.work,.shot').forEach(e=>io.observe(e));
+    $$('#view .sobe').forEach(e=>io.observe(e)); trilho();
   };
   document.startViewTransition&&!calm?document.startViewTransition(go):go();
 }
